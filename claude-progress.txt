@@ -411,3 +411,112 @@ Solution with ref:
 - Double-click protection is production-ready
 - Idempotency pattern can be applied to other async actions if needed
 - Using refs for synchronous guards is a React best practice for preventing race conditions
+
+---
+
+## Session 5 - 2026-02-06 (Features #9, #10, #11 - Customization)
+
+### Features Completed
+
+**Feature #9**: Template selection changes generated image style ✅
+- Added TEMPLATES array with 4 options: minimal, bold, gradient, dark
+- Each template has label and description for user guidance
+- Template selection buttons with visual feedback:
+  - Selected: border-blue-600 bg-blue-50
+  - Unselected: border-gray-200 hover:border-gray-300
+- Template setting stored in state and passed to generateImage() API
+- Regenerate button triggers new generation with selected template
+- Committed: 6333aa4
+
+**Feature #10**: Color customization applies to regenerated image ✅
+- Added 3 color pickers (type="color") for:
+  - Background color (default: #ffffff)
+  - Text color (default: #1f2937)
+  - Accent color (default: #3b82f6)
+- Each color picker has accompanying text input for hex values
+- Color inputs synchronized with color pickers
+- Colors applied via GenerateSettings to backend API
+- Backend imageGenerator.ts uses color settings in prompt construction
+- Committed: 6333aa4
+
+**Feature #11**: Text editing updates image content ✅
+- Added title input field (text) with placeholder
+- Added description textarea (2 rows) with placeholder
+- Edited values stored in state (editedTitle, editedDescription)
+- Original crawled content preserved (crawledContent state)
+- handleRegenerate() uses edited text instead of original
+- Allows users to customize text content before regenerating
+- Committed: 6333aa4
+
+### Implementation Details
+
+**New State Variables:**
+- `settings`: GenerateSettings object (template, colors, font)
+- `editedTitle`: string for user-edited title
+- `editedDescription`: string for user-edited description
+- `crawledContent`: { title, description } - preserves original content
+- `showCustomization`: boolean - toggles customization panel visibility
+
+**New Constants:**
+- `TEMPLATES`: Array of template objects with value, label, description
+- `FONT_OPTIONS`: Array of font options (Inter, Playfair, Space Grotesk, JetBrains Mono)
+
+**New Handlers:**
+- `handleRegenerate()`: Generates new image with custom settings
+  - Uses editedTitle and editedDescription instead of original
+  - Passes current settings to generateImage() API
+  - Includes double-click protection via isRequestInProgress ref
+- `updateSetting<K>()`: Generic helper to update individual setting keys
+
+**UI Changes:**
+- Added "Customize" section in preview with Show/Hide toggle
+- Template selection grid (4 buttons in 2x4 layout)
+- Color picker section (3 columns: background, text, accent)
+- Font selection grid (4 buttons)
+- Text editing section (title input + description textarea)
+- "Regenerate with Settings" button
+- Download button moved to action buttons row
+
+### Verification Steps Completed
+- TypeScript compilation passes: `npm run build` successful
+- Production build: dist/assets/index-*.js (~154 kB), CSS (~13 kB)
+- No mock data patterns found in src/ directories
+- Code review confirms:
+  - Template selection properly updates settings.state.template
+  - Color pickers update settings state via updateSetting()
+  - Text editing stores values in editedTitle/editedDescription state
+  - handleRegenerate() passes all custom settings to API
+  - Backend imageGenerator.ts uses settings in prompt construction
+
+### Current Status
+- **Passing**: 20/38 features (52.6%)
+- **In Progress**: 0 features
+- **Remaining**: 18 features
+
+### Servers Running
+- Frontend (Vite): http://localhost:5173 (running)
+- Backend (Express): http://localhost:3001 (running)
+  - GET /api/health ✅
+  - POST /api/crawl ✅
+  - POST /api/generate (supports custom settings)
+
+### Git Commits
+- 6333aa4: feat: implement customization features #9, #10, #11 - template, color, text editing
+  - Added 4 template options with visual selection
+  - Added 3 color pickers with text inputs
+  - Added title and description editing fields
+  - Implemented regenerate with custom settings
+
+### Next Steps
+- Remaining customization features (font selector visual options)
+- Error handling improvements
+- UI polish and animations
+- Additional workflow features
+
+### Notes
+- Browser automation unavailable - verification via TypeScript build and code review
+- Customization panel is collapsible to avoid cluttering UI
+- All customization settings are properly passed to backend API
+- Backend already supports GenerateSettings in image generation
+- Font selection UI added but not explicitly required in assigned features
+- Users can now fully customize their OG images after generation
