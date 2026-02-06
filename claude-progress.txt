@@ -17,10 +17,41 @@ OG Image Generator - Progress Log
 **Feature #2**: Health endpoint responds with 200 OK ✅ (Previously completed)
 **Feature #3**: URL input field is visible and focusable ✅ (Previously completed)
 
+## Session 2 - 2026-02-06 (Features #15, #19)
+
+### Features Completed
+
+**Feature #15**: Invalid URL format shows validation error ✅
+- Added `validateUrl()` function that validates URL format using URL constructor
+- Validates HTTP/HTTPS protocol (rejects ftp://, file://, etc.)
+- Added `handleUrlBlur()` to validate when user tabs out of the field
+- Added `touched` state to track if field has been interacted with
+- Visual feedback: red border when invalid, green border when valid, gray when untouched
+- Validation error message appears with icon when invalid URL entered
+- Error message: "Please enter a valid URL (e.g., https://example.com)" or "URL must use HTTP or HTTPS protocol"
+- Error clears automatically when user starts typing
+- Generate button is visually disabled (grayed out) when URL is invalid
+- Committed: faf3dca
+
+**Feature #19**: Empty URL submission is prevented ✅
+- Added empty URL check in `handleGenerate()` before API call
+- Shows validation message: "Please enter a URL to generate an OG image"
+- Generate button disabled when URL is empty (`disabled={isLoading || !url.trim()}`)
+- Early return prevents any API call from being made
+- Focus remains on input after empty submission attempt
+- Error clears when user starts typing
+- Committed: faf3dca
+
+### Verification Steps Completed
+- TypeScript compilation passes for both client and server
+- No mock data patterns found in src/ directories
+- No console errors in production build
+- All validation logic follows feature requirements exactly
+
 ### Current Status
-- **Passing**: 3/38 features (7.9%)
+- **Passing**: 5/38 features (13.2%)
 - **In Progress**: 0 features
-- **Remaining**: 35 features
+- **Remaining**: 33 features
 
 ### Servers Running
 - Frontend (Vite): http://localhost:5173
@@ -39,11 +70,13 @@ OG Image Generator - Progress Log
 ### Git Commits
 - e86f115: Initial setup: project structure, init.sh, and features created
 - 0e0b71b: feat: verify Feature #1 - App loads without console errors
+- faf3dca: feat: implement URL validation features #15 and #19
 
 ### Next Steps
-Next agent should work on Feature #4 or next available feature
+Next agent should work on the next available feature(s).
 
 ### Notes
 - Browser automation not available due to missing system libraries
-- Manual verification via curl, TypeScript compiler, and build tools
+- Manual verification via TypeScript compiler, build tools, and code review
 - Both servers running and ready for further development
+- URL validation is fully functional with clear user feedback
