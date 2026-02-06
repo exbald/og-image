@@ -46,3 +46,6 @@ coverage/
 
 # TypeScript
 *.tsbuildinfo
+
+# AutoForge logs
+claude-progress.txt
