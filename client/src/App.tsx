@@ -18,6 +18,7 @@ function App() {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
+  const [currentUrl, setCurrentUrl] = useState<string | null>(null);
 
   // Feature #5: Ref for preview section to scroll to
   const previewRef = useRef<HTMLDivElement>(null);

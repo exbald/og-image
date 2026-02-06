@@ -34,11 +34,12 @@ router.post('/generate', async (req: Request<object, object, GenerateRequest>, r
     console.error('Generate error:', error);
 
     if (error instanceof Error) {
-      if (error.message.includes('API key')) {
+      const errorMsg = error.message.toLowerCase();
+      if (errorMsg.includes('api key') || errorMsg.includes('google_ai_api_key')) {
         res.status(401).json({ error: 'API key is invalid or missing. Please check your GOOGLE_AI_API_KEY.' });
         return;
       }
-      if (error.message.includes('rate limit')) {
+      if (errorMsg.includes('rate limit')) {
         res.status(429).json({ error: 'Rate limit exceeded. Please try again in a moment.' });
         return;
       }
