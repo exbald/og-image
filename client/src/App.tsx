@@ -146,6 +146,7 @@ function App() {
     setError(null);
     setValidationError(null);
     setGeneratedImage(null);
+    setDownloadSuccess(null);
     setCurrentUrl(normalizedUrl);
 
     try {
@@ -188,6 +189,7 @@ function App() {
     setValidationError(null);
     setTouched(false);
     setGeneratedImage(null);
+    setDownloadSuccess(null);
   };
 
   // Feature #6: Start Over - Navigate back to input section
@@ -199,6 +201,7 @@ function App() {
     setEditedDescription('');
     setSettings(DEFAULT_SETTINGS);
     setShowCustomization(false);
+    setDownloadSuccess(null);
     // Scroll back to top
     window.scrollTo({ top: 0, behavior: 'smooth' });
     // Focus on URL input
@@ -218,6 +221,7 @@ function App() {
     isRequestInProgress.current = true;
     setIsLoading(true);
     setError(null);
+    setDownloadSuccess(null);
 
     try {
       setLoadingStage('generating');
@@ -610,7 +614,7 @@ function App() {
 
               {/* Feature #35: Download Success Message */}
               {downloadSuccess && (
-                <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-lg animate-slide-in">
+                <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-lg transition-all duration-300 ease-out animate-fade-in">
                   <div className="flex items-start">
                     <svg className="w-5 h-5 mr-2 mt-0.5 flex-shrink-0 text-green-600" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
