@@ -89,6 +89,7 @@ function App() {
     setError(null);
     setValidationError(null);
     setGeneratedImage(null);
+    setCurrentUrl(url);
 
     try {
       // Step 1: Crawl the URL
@@ -131,6 +132,32 @@ function App() {
     // Focus on URL input
     const urlInput = document.querySelector('input[type="url"]') as HTMLInputElement;
     urlInput?.focus();
+  };
+
+  // Feature #13: Download image as PNG file
+  const handleDownload = () => {
+    if (!generatedImage) return;
+
+    // Create a temporary anchor element to trigger download
+    const link = document.createElement('a');
+    link.href = generatedImage;
+
+    // Generate filename from URL
+    let filename = 'og-image.png';
+    if (currentUrl) {
+      try {
+        const urlObj = new URL(currentUrl);
+        const domain = urlObj.hostname.replace('www.', '');
+        filename = `${domain}-og-image.png`;
+      } catch {
+        // If URL parsing fails, use default filename
+      }
+    }
+
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (
@@ -242,7 +269,10 @@ function App() {
               />
             </div>
             <div className="mt-4 flex justify-center gap-3">
-              <button className="px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors">
+              <button
+                onClick={handleDownload}
+                className="px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors"
+              >
                 Download PNG
               </button>
             </div>
