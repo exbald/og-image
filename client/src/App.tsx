@@ -23,6 +23,9 @@ function App() {
   // Feature #5: Ref for preview section to scroll to
   const previewRef = useRef<HTMLDivElement>(null);
 
+  // Feature #26: Ref to track if a request is already in progress (prevent double-clicks)
+  const isRequestInProgress = useRef(false);
+
   // Feature #5: Scroll to preview section when image is generated
   useEffect(() => {
     if (generatedImage && previewRef.current) {
@@ -85,6 +88,14 @@ function App() {
       return;
     }
 
+    // Feature #26: Prevent double-clicks - check if request is already in progress
+    if (isRequestInProgress.current) {
+      return;
+    }
+
+    // Mark request as in progress immediately (synchronous, prevents race conditions)
+    isRequestInProgress.current = true;
+
     setIsLoading(true);
     setError(null);
     setValidationError(null);
@@ -112,6 +123,8 @@ function App() {
     } finally {
       setIsLoading(false);
       setLoadingStage(null);
+      // Reset the request flag so new requests can be made
+      isRequestInProgress.current = false;
     }
   };
 

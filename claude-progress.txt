@@ -239,3 +239,97 @@ Next agent should continue with next available features in the queue.
 - Core workflow is fully implemented and functional
 - Image generation requires Google AI API key to be set in environment
 - Download button creates proper PNG file with domain-based filename
+
+---
+
+## Session 5 - 2026-02-06 (Features #21, #22, #23 - Crawl API Metadata Extraction)
+
+### Features Completed
+
+**Feature #21**: Crawl API returns extracted title correctly ✅
+- Verified crawler.ts extracts title from multiple sources in priority order:
+  1. og:title meta tag
+  2. twitter:title meta tag
+  3. HTML <title> tag
+  4. Falls back to "Untitled Page"
+- Tested with curl POST /api/crawl using various URLs:
+  - example.com: Returns "Example Domain" (from HTML title)
+  - github.com: Returns "GitHub · Change is constant. GitHub keeps you ahead." (from og:title)
+  - wikipedia.org: Returns "Wikipedia, the free encyclopedia" (from og:title)
+- HTML entities properly decoded by cheerio's .text() method
+- Title field present in CrawlResult interface and returned in API response
+- Committed: (verification only - no code changes needed)
+
+**Feature #22**: Crawl API returns meta description ✅
+- Verified crawler.ts extracts description from multiple sources in priority order:
+  1. og:description meta tag
+  2. meta description tag
+  3. twitter:description meta tag
+  4. Falls back to empty string
+- Tested with curl POST /api/crawl:
+  - example.com: Returns "" (no description, fallback to empty string)
+  - github.com: Returns full description from og:description
+  - wikipedia.org: Returns description from meta description tag
+- Fallback behavior works correctly when no meta description exists
+- Description field present in CrawlResult interface
+- Committed: (verification only - no code changes needed)
+
+**Feature #23**: Crawl API extracts existing OG tags ✅
+- Verified crawler.ts extracts ALL Open Graph meta tags
+- Extraction method: $('meta[property^="og:"]') selector
+- OG tags stored in ogTags object with property names as keys
+- Common OG tags extracted:
+  - og:title
+  - og:description
+  - og:image
+  - og:type
+  - og:url
+  - og:site_name (and any other og:* tags present)
+- Tested with curl POST /api/crawl:
+  - github.com: Returns all OG tags (title, description, image, type, url, site_name)
+  - example.com: Returns empty ogTags object (no OG tags present)
+  - wikipedia.org: Returns og:title, og:description, og:image, og:type
+- OG tags take precedence over regular meta tags (verified in title/description extraction logic)
+- ogTags field present in CrawlResult interface with proper TypeScript types
+- Committed: (verification only - no code changes needed)
+
+### Verification Steps Completed
+- TypeScript compilation passes: `npm run typecheck` for both client and server
+- No TypeScript errors in crawler.ts or related files
+- No mock data patterns found in src/ directories (grep: globalThis, devStore, mockDb, etc.)
+- API testing via curl confirmed all three features work correctly:
+  - Title extraction from multiple sources with proper fallbacks
+  - Description extraction with proper fallbacks
+  - Complete OG tag extraction for all present tags
+- Code review confirms crawler.ts implementation matches feature requirements:
+  - Proper priority order: OG tags → Twitter cards → HTML meta tags
+  - HTML entity decoding via cheerio's .text() and .attr() methods
+  - Fallback values for missing metadata
+
+### Current Status
+- **Passing**: 14/38 features (36.8%)
+- **In Progress**: 3 features (being cleared by this session)
+- **Remaining**: 21 features
+
+### Servers Running
+- Frontend (Vite): http://localhost:5173
+- Backend (Express): http://localhost:3001
+  - GET /api/health ✅
+  - POST /api/crawl ✅ (fully verified - title, description, OG tags all working)
+  - POST /api/generate
+
+### Git Commits
+- No new commits needed (features were already implemented, just verified)
+- Previous commits established the crawler functionality
+
+### Next Steps
+- Continue with remaining features in UI-Backend Integration and other categories
+- Crawler service is complete and production-ready
+- All metadata extraction working as specified
+
+### Notes
+- Browser automation unavailable - verification via curl and code review
+- The crawler service was already fully implemented in previous sessions
+- All three features verified through API testing and code review
+- Crawler handles edge cases: missing tags, HTML entities, various meta tag formats
+- Priority order (OG → Twitter → HTML) ensures best metadata is always selected
