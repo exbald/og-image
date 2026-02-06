@@ -1,0 +1,227 @@
+<project_specification>
+  <project_name>OG Image Generator</project_name>
+
+  <overview>
+    A single-purpose tool that generates Open Graph images from website URLs. Users paste a URL, the system crawls and extracts HTML content (title, description, meta tags), then uses Google's Nano Banana Pro AI model to generate a beautiful 1200x630 OG image. Users can customize the output with templates, colors, text editing, and font options before downloading.
+  </overview>
+
+  <technology_stack>
+    <frontend>
+      <framework>React 18 with TypeScript</framework>
+      <styling>Tailwind CSS</styling>
+      <bundler>Vite</bundler>
+    </frontend>
+    <backend>
+      <runtime>Node.js with Express</runtime>
+      <database>none - stateless application</database>
+    </backend>
+    <external_apis>
+      <image_generation>Nano Banana Pro (Google Gemini 3 Pro Image API)</image_generation>
+    </external_apis>
+    <communication>
+      <api>REST API</api>
+    </communication>
+  </technology_stack>
+
+  <prerequisites>
+    <environment_setup>
+      - Node.js 20+
+      - npm or yarn
+      - Google AI API key for Nano Banana Pro access
+    </environment_setup>
+  </prerequisites>
+
+  <feature_count>38</feature_count>
+
+  <security_and_access_control>
+    <user_roles>
+      <role name="anonymous">
+        <permissions>
+          - Can use all features without login
+          - No user accounts required
+        </permissions>
+      </role>
+    </user_roles>
+    <authentication>
+      <method>none - public tool</method>
+    </authentication>
+    <rate_limiting>
+      - Consider rate limiting API calls to prevent abuse
+      - Limit URL crawling frequency
+    </rate_limiting>
+  </security_and_access_control>
+
+  <core_features>
+    <url_input>
+      - URL input field prominently displayed
+      - URL validation (proper format, https/http)
+      - "Generate" button to start the process
+      - Clear/reset input functionality
+    </url_input>
+
+    <url_processing>
+      - Crawl provided URL server-side
+      - Extract HTML content safely
+      - Parse title tag
+      - Parse meta description
+      - Parse existing OG tags if present
+      - Parse key content/headings
+      - Handle crawl errors gracefully (timeout, 404, blocked)
+      - Loading state during crawling
+    </url_processing>
+
+    <image_generation>
+      - Construct prompt from extracted content
+      - Call Nano Banana Pro API
+      - Generate 1200x630 OG image
+      - Display generated image preview
+      - Handle API errors gracefully
+      - Loading/generating state with progress indication
+      - Regenerate button for new variations
+    </image_generation>
+
+    <customization>
+      - Template/style selector (3-4 options: minimal, bold, gradient, dark)
+      - Color picker for background
+      - Color picker for text
+      - Color picker for accent elements
+      - Text editing for title
+      - Text editing for description/tagline
+      - Font style selector (3-4 font options)
+      - Live preview as user customizes
+      - Apply changes / regenerate with new settings
+    </customization>
+
+    <download>
+      - Download button
+      - PNG format output
+      - 1200x630px dimensions
+      - Sensible filename (based on URL domain)
+      - Download success feedback
+    </download>
+
+    <ui_experience>
+      - Clean, minimal interface
+      - Responsive layout (works on desktop and tablet)
+      - Smooth transitions and animations
+      - Clear visual hierarchy
+      - Helpful empty states and placeholders
+    </ui_experience>
+  </core_features>
+
+  <api_endpoints_summary>
+    <crawling>
+      - POST /api/crawl - Accept URL, return extracted content
+    </crawling>
+    <generation>
+      - POST /api/generate - Accept content + settings, return generated image
+    </generation>
+    <health>
+      - GET /api/health - Health check endpoint
+    </health>
+  </api_endpoints_summary>
+
+  <ui_layout>
+    <main_structure>
+      Single-page application with vertical flow:
+      1. Header with app name/logo
+      2. URL input section (centered, prominent)
+      3. Preview/customization area (appears after generation)
+      4. Download section
+    </main_structure>
+    <customization_panel>
+      - Sidebar or collapsible panel for customization options
+      - Template thumbnails for visual selection
+      - Color pickers with preset palettes
+      - Text input fields for editing
+    </customization_panel>
+  </ui_layout>
+
+  <design_system>
+    <color_palette>
+      - Clean, neutral background (white or light gray)
+      - Primary accent color for buttons and interactions
+      - Dark text for readability
+      - Subtle shadows and borders
+    </color_palette>
+    <typography>
+      - System fonts or Inter for UI
+      - Clear hierarchy (headings, body, labels)
+    </typography>
+    <style>
+      - Modern, minimal aesthetic
+      - Rounded corners on cards and buttons
+      - Subtle hover states
+      - Smooth animations (300ms transitions)
+    </style>
+  </design_system>
+
+  <implementation_steps>
+    <step number="1">
+      <title>Project Setup</title>
+      <tasks>
+        - Initialize React + Vite + TypeScript frontend
+        - Set up Express backend
+        - Configure Tailwind CSS
+        - Create basic project structure
+      </tasks>
+    </step>
+    <step number="2">
+      <title>URL Input & Crawling</title>
+      <tasks>
+        - Build URL input component
+        - Implement server-side URL crawling
+        - Parse HTML and extract metadata
+        - Handle errors and edge cases
+      </tasks>
+    </step>
+    <step number="3">
+      <title>Image Generation</title>
+      <tasks>
+        - Integrate Nano Banana Pro API
+        - Build prompt construction logic
+        - Implement generation endpoint
+        - Display preview of generated image
+      </tasks>
+    </step>
+    <step number="4">
+      <title>Customization Features</title>
+      <tasks>
+        - Build template selector
+        - Implement color pickers
+        - Add text editing fields
+        - Create font selector
+        - Wire up live preview
+      </tasks>
+    </step>
+    <step number="5">
+      <title>Download & Polish</title>
+      <tasks>
+        - Implement download functionality
+        - Add loading states and animations
+        - Polish responsive layout
+        - Error handling and feedback
+      </tasks>
+    </step>
+  </implementation_steps>
+
+  <success_criteria>
+    <functionality>
+      - User can paste any valid URL and get an OG image
+      - Customization options work and reflect in preview
+      - Download produces correct 1200x630 PNG
+      - Errors are handled gracefully with clear messages
+    </functionality>
+    <user_experience>
+      - Simple, intuitive flow (paste → generate → customize → download)
+      - Fast feedback with loading states
+      - Works on desktop and tablet browsers
+    </user_experience>
+    <technical_quality>
+      - Clean, maintainable code
+      - TypeScript for type safety
+      - Proper error handling throughout
+      - API keys secured server-side
+    </technical_quality>
+  </success_criteria>
+</project_specification>
