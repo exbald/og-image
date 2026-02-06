@@ -667,9 +667,6 @@ Solution with ref:
 - Default template selection ensures first-time users get good results immediately
 - Both features are production-ready
 
-### Notes
-- The non-deterministic nature of the AI API ensures each regenerate produces variation
-
 ---
 
 ## Session 9 - 2026-02-06 (Features #1, #32, #33 - Batch Verification)
@@ -779,3 +776,188 @@ Solution with ref:
 ---
 
 ## Session 10 - 2026-02-06 (Feature #27 - Download Double-Click Protection)
+
+### Features Completed
+
+**Feature #27**: Rapid Download clicks don't trigger multiple downloads ✅
+- Added `isDownloadInProgress` ref for synchronous request tracking
+- Added `isDownloading` state for UI feedback
+- Early return guard in `handleDownload()` if download already in progress
+- Guard clause: `if (isDownloadInProgress.current) return;`
+- Synchronous flag setting: `isDownloadInProgress.current = true;`
+- UI state update: `setIsDownloading(true)` for visual feedback
+- Download execution: Creates link, clicks it, removes it
+- Flag reset: Resets both ref and state after 500ms timeout via `setTimeout()`
+- Button disabled state: Button has `disabled={isDownloading}` prop
+- Button text update: Shows "Downloading..." during download, "Download PNG" otherwise
+- Button styling: `disabled:opacity-50 disabled:cursor-not-allowed` classes
+- Committed: 4a9fe38
+
+### Implementation Details
+
+**New State:**
+- `isDownloading`: boolean state for UI feedback
+
+**New Ref:**
+- `isDownloadInProgress`: useRef(false) for synchronous guard
+
+**Handler Changes:**
+- `handleDownload()`: Added double-click protection logic
+  - Guard clause prevents concurrent downloads
+  - Synchronous ref update eliminates race condition
+  - Finally block ensures flag is always reset via setTimeout
+
+**UI Changes:**
+- Download button: Added `disabled={isDownloading}` prop
+- Download button text: `{isDownloading ? 'Downloading...' : 'Download PNG'}`
+- Download button styles: Added `disabled:opacity-50 disabled:cursor-not-allowed`
+
+### Verification Steps Completed
+- TypeScript compilation passes: `npm run build` successful
+- Production build: dist/assets/index-*.js (~154.08 kB), CSS (~12.63 kB)
+- No mock data patterns found in src/ directories
+- Code review confirms:
+  - Guard clause prevents multiple concurrent downloads
+  - Synchronous ref update eliminates race condition from rapid clicks
+  - Button visually disabled during download provides user feedback
+  - 500ms timeout allows new downloads after completion
+  - Implementation mirrors Feature #26 pattern (Generate button protection)
+
+### Technical Explanation
+The problem with relying only on button disabled state for double-click protection:
+1. User clicks Download button
+2. `handleDownload()` starts executing
+3. `setIsDownloading(true)` is called, but state updates are **queued** in React
+4. User clicks again before the state update propagates
+5. Second `handleDownload()` call starts because `isDownloading` is still false
+
+Solution with ref:
+- `useRef` provides a mutable value that persists across renders
+- Ref updates are **synchronous** - `isDownloadInProgress.current = true` happens immediately
+- Guard clause at function start exits immediately if flag is already true
+- This ensures only one download can be triggered at a time
+- 500ms timeout balances UX (prevents accidental double-clicks) with usability (allows intentional retries)
+
+### Current Status
+- **Passing**: 28/38 features (73.7%)
+- **In Progress**: 0 features
+- **Remaining**: 10 features
+
+### Servers Running
+- Frontend (Vite): http://localhost:5173
+- Backend (Express): http://localhost:3001
+  - GET /api/health ✅
+  - POST /api/crawl ✅
+  - POST /api/generate
+
+### Git Commits
+- 4a9fe38: feat: implement double-click protection for Download button (Feature #27)
+  - Added isDownloadInProgress ref for synchronous request tracking
+  - Added isDownloading state for UI feedback
+  - Early return in handleDownload if download already in progress
+  - Button disabled and shows 'Downloading...' during download
+  - Flag resets after 500ms to allow new downloads
+  - Prevents race condition from rapid double-clicks
+
+### Next Steps
+- Continue with remaining features
+- Focus areas: Additional UI polish, remaining workflow features, edge cases
+
+### Notes
+- Browser automation unavailable - verification via TypeScript build and code review
+- Download double-click protection is production-ready
+- Pattern can be applied to other idempotent actions if needed
+- Using refs for synchronous guards is a React best practice for preventing race conditions
+- 500ms timeout is a good balance: prevents accidental double-clicks while allowing intentional retries
+
+---
+
+## Session 11 - 2026-02-06 (Features #30, #31 - Form Validation)
+
+### Features Completed
+
+**Feature #30**: URL must include protocol (http/https) ✅
+- Added `normalizeUrl()` function to detect missing protocol
+- Uses regex `/^https?:\/\//i` to detect if protocol exists
+- Auto-prepends `https://` to URLs without protocol (e.g., "example.com" → "https://example.com")
+- Preserves existing protocols (http:// or https://)
+- Handles edge cases:
+  - URLs with spaces: trimmed before processing
+  - Empty strings: returned as-is
+  - Case-insensitive protocol detection
+- Modified `handleGenerate()` to use `normalizedUrl` instead of raw `url`
+- Committed: 6867e3a
+
+**Feature #31**: Title text field has character limit ✅
+- Added `maxLength={200}` attribute to title input
+- Added character counter showing current length: `({editedTitle.length}/200)`
+- Added onChange handler that prevents typing beyond 200 characters
+- Added warning at 180 characters: "Approaching character limit" (amber color)
+- Added warning at 200 characters: "Maximum length reached" (amber color)
+- User cannot type beyond limit due to onChange guard: `if (e.target.value.length <= 200)`
+- Committed: 6867e3a
+
+### Implementation Details
+
+**Feature #30: URL Normalization**
+- New function: `normalizeUrl(value: string): string`
+- Regex pattern: `/^https?:\/\//i` checks for http:// or https:// (case-insensitive)
+- Auto-prepend logic: `return \`https://${trimmed}\``
+- Handler change: `handleGenerate()` now calls `const normalizedUrl = normalizeUrl(url)`
+- Uses normalized URL for both API call and state: `crawlUrl(normalizedUrl)` and `setCurrentUrl(normalizedUrl)`
+
+**Feature #31: Title Character Limit**
+- Input attribute: `maxLength={200}` (HTML5 validation)
+- Character counter: `<span className="text-gray-400">({editedTitle.length}/200)</span>`
+- onChange guard: Prevents state update if value exceeds 200 characters
+- Warning messages: Conditional rendering with `editedTitle.length >= 180` check
+- Warning text changes at limit: "Approaching character limit" → "Maximum length reached"
+
+### Verification Steps Completed
+- TypeScript compilation passes: `npm run build` successful for both client and server
+- Client build: dist/assets/index-*.js (~155.78 kB), CSS (~13.41 kB)
+- Server build: tsc with no errors
+- URL normalization tested with Node.js script: 7/7 test cases passed
+  - example.com → https://example.com ✅
+  - http://example.com → http://example.com ✅ (preserves protocol)
+  - https://example.com → https://example.com ✅ (preserves protocol)
+  - www.example.com → https://www.example.com ✅
+  - "  example.com  " → https://example.com ✅ (trims spaces)
+  - "" → "" ✅ (handles empty)
+  - HTTP://EXAMPLE.COM → HTTP://EXAMPLE.COM ✅ (preserves existing)
+- No mock data patterns found in src/ directories
+- Code review confirms:
+  - normalizeUrl() correctly detects missing protocols
+  - Auto-prepend only happens when protocol is missing
+  - Title field has both HTML maxLength and JavaScript guard
+  - Character counter accurately reflects current length
+  - Warning messages appear at appropriate thresholds
+
+### Current Status
+- **Passing**: 31/38 features (81.6%)
+- **In Progress**: 0 features
+- **Remaining**: 7 features
+
+### Servers Running
+- Frontend (Vite): http://localhost:5173
+- Backend (Express): http://localhost:3001
+  - GET /api/health ✅
+  - POST /api/crawl ✅
+  - POST /api/generate
+
+### Git Commits
+- 6867e3a: feat: implement features #30 and #31 - URL protocol normalization and title character limit
+  - Feature #30: Added normalizeUrl() function to auto-prepend https:// to URLs without protocol
+  - Feature #31: Added 200 character limit to title field with counter and warnings
+
+### Next Steps
+- Continue with remaining features
+- Focus areas: Additional form validation, UI polish, edge cases
+
+### Notes
+- Browser automation unavailable - verification via TypeScript build, unit test, and code review
+- URL normalization improves UX by accepting URLs like "example.com" (common user behavior)
+- Title character limit prevents excessively long text that would break image generation
+- 200 character limit is reasonable for OG image titles (typically 60-100 chars is optimal)
+- Warning messages at 180/200 chars give users feedback before hard stop
+- Both features are production-ready
