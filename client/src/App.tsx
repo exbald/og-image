@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { crawlUrl, generateImage } from './lib/api';
-import type { GenerateSettings } from './types';
+import type { GenerateSettings, Template } from './types';
 
 const DEFAULT_SETTINGS: GenerateSettings = {
   template: 'minimal',
@@ -9,6 +9,20 @@ const DEFAULT_SETTINGS: GenerateSettings = {
   accentColor: '#3b82f6',
   font: 'Inter',
 };
+
+const TEMPLATES: { value: Template; label: string; description: string }[] = [
+  { value: 'minimal', label: 'Minimal', description: 'Clean, minimal design with lots of whitespace' },
+  { value: 'bold', label: 'Bold', description: 'Bold, impactful design with strong typography' },
+  { value: 'gradient', label: 'Gradient', description: 'Modern gradient background with vibrant colors' },
+  { value: 'dark', label: 'Dark', description: 'Dark theme with sophisticated feel' },
+];
+
+const FONT_OPTIONS = [
+  { value: 'Inter', label: 'Inter' },
+  { value: 'Playfair Display', label: 'Playfair' },
+  { value: 'Space Grotesk', label: 'Space Grotesk' },
+  { value: 'JetBrains Mono', label: 'JetBrains Mono' },
+];
 
 function App() {
   const [url, setUrl] = useState('');
@@ -19,6 +33,13 @@ function App() {
   const [touched, setTouched] = useState(false);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const [currentUrl, setCurrentUrl] = useState<string | null>(null);
+
+  // Customization state (Features #9, #10, #11)
+  const [settings, setSettings] = useState<GenerateSettings>(DEFAULT_SETTINGS);
+  const [editedTitle, setEditedTitle] = useState('');
+  const [editedDescription, setEditedDescription] = useState('');
+  const [crawledContent, setCrawledContent] = useState<{ title: string; description: string } | null>(null);
+  const [showCustomization, setShowCustomization] = useState(false);
 
   // Feature #5: Ref for preview section to scroll to
   const previewRef = useRef<HTMLDivElement>(null);
@@ -107,6 +128,14 @@ function App() {
       setLoadingStage('crawling');
       const crawlResult = await crawlUrl(url);
 
+      // Store crawled content for regeneration (Features #9, #10, #11)
+      setCrawledContent({
+        title: crawlResult.title,
+        description: crawlResult.description,
+      });
+      setEditedTitle(crawlResult.title);
+      setEditedDescription(crawlResult.description);
+
       // Step 2: Generate the image
       setLoadingStage('generating');
       const generateResult = await generateImage(
@@ -114,7 +143,7 @@ function App() {
           title: crawlResult.title,
           description: crawlResult.description,
         },
-        DEFAULT_SETTINGS
+        settings
       );
 
       setGeneratedImage(generateResult.image);
@@ -140,11 +169,54 @@ function App() {
   const handleStartOver = () => {
     setGeneratedImage(null);
     setError(null);
+    setCrawledContent(null);
+    setEditedTitle('');
+    setEditedDescription('');
+    setSettings(DEFAULT_SETTINGS);
+    setShowCustomization(false);
     // Scroll back to top
     window.scrollTo({ top: 0, behavior: 'smooth' });
     // Focus on URL input
     const urlInput = document.querySelector('input[type="url"]') as HTMLInputElement;
     urlInput?.focus();
+  };
+
+  // Features #9, #10, #11: Regenerate image with custom settings
+  const handleRegenerate = async () => {
+    if (!crawledContent) return;
+
+    // Feature #26: Prevent double-clicks
+    if (isRequestInProgress.current) {
+      return;
+    }
+
+    isRequestInProgress.current = true;
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      setLoadingStage('generating');
+      const generateResult = await generateImage(
+        {
+          title: editedTitle,
+          description: editedDescription,
+        },
+        settings
+      );
+
+      setGeneratedImage(generateResult.image);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to regenerate image');
+    } finally {
+      setIsLoading(false);
+      setLoadingStage(null);
+      isRequestInProgress.current = false;
+    }
+  };
+
+  // Update a single setting
+  const updateSetting = <K extends keyof GenerateSettings>(key: K, value: GenerateSettings[K]) => {
+    setSettings((prev) => ({ ...prev, [key]: value }));
   };
 
   // Feature #13: Download image as PNG file
@@ -266,28 +338,179 @@ function App() {
           <div ref={previewRef} className="mt-8 bg-white rounded-xl shadow-sm border border-gray-200 p-8 scroll-mt-4">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-gray-900">Preview</h3>
-              {/* Feature #6: Start Over / New URL button */}
-              <button
-                onClick={handleStartOver}
-                className="px-4 py-2 text-sm font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
-              >
-                ← New URL
-              </button>
+              <div className="flex gap-2">
+                {/* Feature #6: Start Over / New URL button */}
+                <button
+                  onClick={handleStartOver}
+                  className="px-4 py-2 text-sm font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
+                >
+                  ← New URL
+                </button>
+              </div>
             </div>
-            <div className="aspect-[1200/630] bg-gray-100 rounded-lg overflow-hidden">
+            <div className="aspect-[1200/630] bg-gray-100 rounded-lg overflow-hidden mb-6">
               <img
                 src={generatedImage}
                 alt="Generated OG Image"
                 className="w-full h-full object-contain"
               />
             </div>
-            <div className="mt-4 flex justify-center gap-3">
-              <button
-                onClick={handleDownload}
-                className="px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors"
-              >
-                Download PNG
-              </button>
+
+            {/* Customization Panel - Features #9, #10, #11 */}
+            <div className="border-t border-gray-200 pt-6">
+              <div className="flex items-center justify-between mb-4">
+                <h4 className="text-md font-semibold text-gray-900">Customize</h4>
+                <button
+                  onClick={() => setShowCustomization(!showCustomization)}
+                  className="text-sm text-blue-600 hover:text-blue-700"
+                >
+                  {showCustomization ? 'Hide' : 'Show'}
+                </button>
+              </div>
+
+              {showCustomization && (
+                <div className="space-y-6">
+                  {/* Feature #9: Template Selection */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Template Style</label>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      {TEMPLATES.map((template) => (
+                        <button
+                          key={template.value}
+                          onClick={() => updateSetting('template', template.value)}
+                          className={`p-3 rounded-lg border-2 text-left transition-all ${
+                            settings.template === template.value
+                              ? 'border-blue-600 bg-blue-50'
+                              : 'border-gray-200 hover:border-gray-300'
+                          }`}
+                        >
+                          <div className="font-medium text-sm">{template.label}</div>
+                          <div className="text-xs text-gray-500 mt-1">{template.description}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Feature #10: Color Pickers */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Background Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={settings.backgroundColor}
+                          onChange={(e) => updateSetting('backgroundColor', e.target.value)}
+                          className="w-12 h-10 rounded cursor-pointer border border-gray-300"
+                        />
+                        <input
+                          type="text"
+                          value={settings.backgroundColor}
+                          onChange={(e) => updateSetting('backgroundColor', e.target.value)}
+                          className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                          placeholder="#ffffff"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Text Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={settings.textColor}
+                          onChange={(e) => updateSetting('textColor', e.target.value)}
+                          className="w-12 h-10 rounded cursor-pointer border border-gray-300"
+                        />
+                        <input
+                          type="text"
+                          value={settings.textColor}
+                          onChange={(e) => updateSetting('textColor', e.target.value)}
+                          className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                          placeholder="#1f2937"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Accent Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={settings.accentColor}
+                          onChange={(e) => updateSetting('accentColor', e.target.value)}
+                          className="w-12 h-10 rounded cursor-pointer border border-gray-300"
+                        />
+                        <input
+                          type="text"
+                          value={settings.accentColor}
+                          onChange={(e) => updateSetting('accentColor', e.target.value)}
+                          className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                          placeholder="#3b82f6"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Font Selection */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Font Style</label>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      {FONT_OPTIONS.map((font) => (
+                        <button
+                          key={font.value}
+                          onClick={() => updateSetting('font', font.value)}
+                          className={`px-4 py-2 rounded-lg border-2 text-sm transition-all ${
+                            settings.font === font.value
+                              ? 'border-blue-600 bg-blue-50 text-blue-700'
+                              : 'border-gray-200 hover:border-gray-300 text-gray-700'
+                          }`}
+                        >
+                          {font.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Feature #11: Text Editing */}
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
+                      <input
+                        type="text"
+                        value={editedTitle}
+                        onChange={(e) => setEditedTitle(e.target.value)}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                        placeholder="Enter title..."
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                      <textarea
+                        value={editedDescription}
+                        onChange={(e) => setEditedDescription(e.target.value)}
+                        rows={2}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none resize-none"
+                        placeholder="Enter description..."
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="mt-6 flex flex-col sm:flex-row justify-center gap-3">
+                <button
+                  onClick={handleRegenerate}
+                  disabled={isLoading}
+                  className="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  {isLoading ? 'Regenerating...' : 'Regenerate with Settings'}
+                </button>
+                <button
+                  onClick={handleDownload}
+                  className="px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors"
+                >
+                  Download PNG
+                </button>
+              </div>
             </div>
           </div>
         )}
