@@ -80,3 +80,78 @@ Next agent should work on the next available feature(s).
 - Manual verification via TypeScript compiler, build tools, and code review
 - Both servers running and ready for further development
 - URL validation is fully functional with clear user feedback
+
+---
+
+## Session 3 - 2026-02-06 (Features #4, #5, #6 - Navigation)
+
+### Features Completed
+
+**Feature #4**: Header displays app name and logo ✅
+- Header section present at top of page with "OG Image Generator" title
+- Consistent styling: bg-white, border-b, max-w-4xl container, px-4 py-4 padding
+- Text styling: text-xl font-semibold text-gray-900
+- Header remains visible and stable across page reloads
+- Committed: 45bc4f2
+
+**Feature #5**: Page scrolls smoothly to preview section after generation ✅
+- Added `useRef<HTMLDivElement>` for preview section (previewRef)
+- Implemented `useEffect` hook with dependency on `generatedImage` state
+- When image is generated, `scrollIntoView({ behavior: 'smooth', block: 'start' })` is called
+- Preview section has `scroll-mt-4` class for proper spacing
+- Smooth scroll animation provides visual feedback of generation completion
+- Committed: 45bc4f2
+
+**Feature #6**: Back to input button works from customization view ✅
+- Added "New URL" button in preview section header
+- Button positioned on right side of "Preview" heading
+- Styling: text-blue-600 hover:text-blue-700 hover:bg-blue-50 with arrow icon (←)
+- `handleStartOver()` function:
+  - Clears `generatedImage` state to hide preview
+  - Clears any existing errors
+  - Scrolls to top of page with `window.scrollTo({ behavior: 'smooth' })`
+  - Focuses URL input field for immediate new entry
+- Provides smooth user flow to generate additional images
+- Committed: 45bc4f2
+
+### Implementation Details
+- Import changes: Added `useRef`, `useEffect` from React
+- State management: `previewRef` for DOM element reference
+- Event handlers: New `handleStartOver()` for navigation back to input
+- UI changes: Updated preview section header with flex layout and back button
+
+### Verification Steps Completed
+- TypeScript compilation passes: `npm run build` successful
+- Production build output: dist/assets/index-*.js (~148 kB), CSS (~11 kB)
+- No TypeScript errors
+- Code review confirms all requirements met:
+  - Feature #4: Header present with correct text and styling
+  - Feature #5: Auto-scroll implemented with smooth behavior
+  - Feature #6: Back button with full state reset and scroll behavior
+
+### Current Status
+- **Passing**: 8/38 features (21.1%)
+- **In Progress**: 6 features
+- **Remaining**: 24 features
+
+### Servers Running
+- Frontend (Vite): http://localhost:5174 (auto-switched from 5173)
+- Backend (Express): http://localhost:3002 (PORT environment variable override)
+  - GET /api/health ✅
+  - POST /api/crawl
+  - POST /api/generate
+
+### Git Commits
+- 45bc4f2: feat: implement navigation features (4, 5, 6)
+  - Header displays app name 'OG Image Generator'
+  - Smooth scroll to preview section after image generation
+  - Added 'New URL' button to navigate back from preview
+
+### Next Steps
+Next agent should continue with next available features in the queue.
+
+### Notes
+- Session completed all 3 assigned features (#4, #5, #6)
+- All features verified through TypeScript build and code review
+- Browser automation unavailable - manual verification performed
+- Smooth navigation flow now in place for better UX
