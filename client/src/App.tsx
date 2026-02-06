@@ -34,6 +34,7 @@ function App() {
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const [currentUrl, setCurrentUrl] = useState<string | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadSuccess, setDownloadSuccess] = useState<{ filename: string; timestamp: number } | null>(null);
 
   // Customization state (Features #9, #10, #11)
   const [settings, setSettings] = useState<GenerateSettings>(DEFAULT_SETTINGS);
@@ -58,14 +59,31 @@ function App() {
     }
   }, [generatedImage]);
 
+  // Validate URL format (Feature #30: Auto-prepend https:// if missing protocol)
+  const normalizeUrl = (value: string): string => {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return trimmed;
+    }
+
+    // If URL doesn't start with http:// or https://, auto-prepend https://
+    if (!/^https?:\/\//i.test(trimmed)) {
+      return `https://${trimmed}`;
+    }
+
+    return trimmed;
+  };
+
   // Validate URL format
   const validateUrl = (value: string): string | null => {
     if (!value.trim()) {
       return null; // Empty is OK until submission
     }
 
+    const normalized = normalizeUrl(value);
+
     try {
-      const urlObj = new URL(value);
+      const urlObj = new URL(normalized);
       // Must be http or https
       if (!['http:', 'https:'].includes(urlObj.protocol)) {
         return 'URL must use HTTP or HTTPS protocol';
@@ -121,16 +139,19 @@ function App() {
     // Mark request as in progress immediately (synchronous, prevents race conditions)
     isRequestInProgress.current = true;
 
+    // Feature #30: Normalize URL (auto-prepend https:// if missing)
+    const normalizedUrl = normalizeUrl(url);
+
     setIsLoading(true);
     setError(null);
     setValidationError(null);
     setGeneratedImage(null);
-    setCurrentUrl(url);
+    setCurrentUrl(normalizedUrl);
 
     try {
       // Step 1: Crawl the URL
       setLoadingStage('crawling');
-      const crawlResult = await crawlUrl(url);
+      const crawlResult = await crawlUrl(normalizedUrl);
 
       // Store crawled content for regeneration (Features #9, #10, #11)
       setCrawledContent({
@@ -256,6 +277,9 @@ function App() {
     isDownloadInProgress.current = true;
     setIsDownloading(true);
 
+    // Clear any previous success message
+    setDownloadSuccess(null);
+
     // Create a temporary anchor element to trigger download
     const link = document.createElement('a');
     link.href = generatedImage;
@@ -277,11 +301,21 @@ function App() {
     link.click();
     document.body.removeChild(link);
 
-    // Reset the download flag and loading state after a short delay to allow new downloads
+    // Feature #35: Show success message after download
     setTimeout(() => {
+      setDownloadSuccess({
+        filename,
+        timestamp: Date.now(),
+      });
+      // Reset the download flag and loading state after a short delay to allow new downloads
       isDownloadInProgress.current = false;
       setIsDownloading(false);
     }, 500);
+
+    // Feature #35: Auto-dismiss success message after 4 seconds
+    setTimeout(() => {
+      setDownloadSuccess(null);
+    }, 4500);
   };
 
   return (
@@ -517,14 +551,30 @@ function App() {
                   {/* Feature #11: Text Editing */}
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Title
+                        <span className="text-gray-400 font-normal ml-2">
+                          ({editedTitle.length}/200)
+                        </span>
+                      </label>
                       <input
                         type="text"
                         value={editedTitle}
-                        onChange={(e) => setEditedTitle(e.target.value)}
+                        onChange={(e) => {
+                          // Feature #31: Limit title to 200 characters
+                          if (e.target.value.length <= 200) {
+                            setEditedTitle(e.target.value);
+                          }
+                        }}
+                        maxLength={200}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
                         placeholder="Enter title..."
                       />
+                      {editedTitle.length >= 180 && (
+                        <p className="text-sm text-amber-600 mt-1">
+                          {editedTitle.length >= 200 ? 'Maximum length reached' : 'Approaching character limit'}
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
@@ -557,6 +607,23 @@ function App() {
                   {isDownloading ? 'Downloading...' : 'Download PNG'}
                 </button>
               </div>
+
+              {/* Feature #35: Download Success Message */}
+              {downloadSuccess && (
+                <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-lg animate-slide-in">
+                  <div className="flex items-start">
+                    <svg className="w-5 h-5 mr-2 mt-0.5 flex-shrink-0 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                    </svg>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-green-800">Download complete!</p>
+                      <p className="text-sm text-green-700 mt-1">
+                        Saved as <span className="font-mono">{downloadSuccess.filename}</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
