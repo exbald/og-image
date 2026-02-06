@@ -223,6 +223,26 @@ function App() {
     setSettings((prev) => ({ ...prev, [key]: value }));
   };
 
+  // Feature #32: Validate hex color format (#RRGGBB or #RGB)
+  const isValidHexColor = (value: string): boolean => {
+    const hexRegex = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
+    return hexRegex.test(value);
+  };
+
+  // Feature #32: Update color setting with validation
+  const updateColorSetting = (key: keyof GenerateSettings, value: string) => {
+    // Allow empty value (for clearing)
+    if (!value.trim()) {
+      updateSetting(key, value);
+      return;
+    }
+    // Validate hex format before updating
+    if (isValidHexColor(value)) {
+      updateSetting(key, value);
+    }
+    // If invalid, don't update (silently reject invalid input)
+  };
+
   // Feature #13: Download image as PNG file
   const handleDownload = () => {
     if (!generatedImage) return;
@@ -424,9 +444,11 @@ function App() {
                         <input
                           type="text"
                           value={settings.backgroundColor}
-                          onChange={(e) => updateSetting('backgroundColor', e.target.value)}
+                          onChange={(e) => updateColorSetting('backgroundColor', e.target.value)}
                           className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm"
                           placeholder="#ffffff"
+                          pattern="^#[0-9A-Fa-f]{3}$|^#[0-9A-Fa-f]{6}$"
+                          title="Enter a valid hex color (e.g., #ffffff or #fff)"
                         />
                       </div>
                     </div>
@@ -442,9 +464,11 @@ function App() {
                         <input
                           type="text"
                           value={settings.textColor}
-                          onChange={(e) => updateSetting('textColor', e.target.value)}
+                          onChange={(e) => updateColorSetting('textColor', e.target.value)}
                           className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm"
                           placeholder="#1f2937"
+                          pattern="^#[0-9A-Fa-f]{3}$|^#[0-9A-Fa-f]{6}$"
+                          title="Enter a valid hex color (e.g., #1f2937 or #1f2)"
                         />
                       </div>
                     </div>
@@ -460,9 +484,11 @@ function App() {
                         <input
                           type="text"
                           value={settings.accentColor}
-                          onChange={(e) => updateSetting('accentColor', e.target.value)}
+                          onChange={(e) => updateColorSetting('accentColor', e.target.value)}
                           className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm"
                           placeholder="#3b82f6"
+                          pattern="^#[0-9A-Fa-f]{3}$|^#[0-9A-Fa-f]{6}$"
+                          title="Enter a valid hex color (e.g., #3b82f6 or #3b8)"
                         />
                       </div>
                     </div>
