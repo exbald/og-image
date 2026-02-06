@@ -1,3 +1,88 @@
+import { useState, useRef, useEffect } from 'react';
+import { crawlUrl, generateImage } from './lib/api';
+import type { GenerateSettings, Template } from './types';
+
+const DEFAULT_SETTINGS: GenerateSettings = {
+  template: 'minimal',
+  backgroundColor: '#ffffff',
+  textColor: '#1f2937',
+  accentColor: '#3b82f6',
+  font: 'Inter',
+};
+
+const TEMPLATES: { value: Template; label: string; description: string }[] = [
+  { value: 'minimal', label: 'Minimal', description: 'Clean, minimal design with lots of whitespace' },
+  { value: 'bold', label: 'Bold', description: 'Bold, impactful design with strong typography' },
+  { value: 'gradient', label: 'Gradient', description: 'Modern gradient background with vibrant colors' },
+  { value: 'dark', label: 'Dark', description: 'Dark theme with sophisticated feel' },
+];
+
+const FONT_OPTIONS = [
+  { value: 'Inter', label: 'Inter' },
+  { value: 'Playfair Display', label: 'Playfair' },
+  { value: 'Space Grotesk', label: 'Space Grotesk' },
+  { value: 'JetBrains Mono', label: 'JetBrains Mono' },
+];
+
+function App() {
+  const [url, setUrl] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadingStage, setLoadingStage] = useState<'crawling' | 'generating' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [touched, setTouched] = useState(false);
+  const [generatedImage, setGeneratedImage] = useState<string | null>(null);
+  const [currentUrl, setCurrentUrl] = useState<string | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  // Customization state (Features #9, #10, #11)
+  const [settings, setSettings] = useState<GenerateSettings>(DEFAULT_SETTINGS);
+  const [editedTitle, setEditedTitle] = useState('');
+  const [editedDescription, setEditedDescription] = useState('');
+  const [crawledContent, setCrawledContent] = useState<{ title: string; description: string } | null>(null);
+  const [showCustomization, setShowCustomization] = useState(false);
+
+  // Feature #5: Ref for preview section to scroll to
+  const previewRef = useRef<HTMLDivElement>(null);
+
+  // Feature #26: Ref to track if a request is already in progress (prevent double-clicks)
+  const isRequestInProgress = useRef(false);
+
+  // Feature #27: Ref to track if download is already in progress (prevent rapid download clicks)
+  const isDownloadInProgress = useRef(false);
+
+  // Feature #5: Scroll to preview section when image is generated
+  useEffect(() => {
+    if (generatedImage && previewRef.current) {
+      previewRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [generatedImage]);
+
+  // Validate URL format
+  const validateUrl = (value: string): string | null => {
+    if (!value.trim()) {
+      return null; // Empty is OK until submission
+    }
+
+    try {
+      const urlObj = new URL(value);
+      // Must be http or https
+      if (!['http:', 'https:'].includes(urlObj.protocol)) {
+        return 'URL must use HTTP or HTTPS protocol';
+      }
+      return null;
+    } catch {
+      return 'Please enter a valid URL (e.g., https://example.com)';
+    }
+  };
+
+  const handleUrlChange = (value: string) => {
+    setUrl(value);
+    // Clear validation error when user starts typing
+    if (validationError) {
+      setValidationError(null);
+    }
+    // Clear submission error when user starts typing
     if (error) {
       setError(null);
     }
@@ -76,23 +161,12 @@
     }
   };
 
-  // Feature #28: Clear button resets form to initial state
   const handleClear = () => {
-    // Clear URL input
     setUrl('');
-    // Clear all error states
     setError(null);
     setValidationError(null);
     setTouched(false);
-    // Clear preview
     setGeneratedImage(null);
-    setCurrentUrl(null);
-    // Reset customization options to defaults
-    setSettings(DEFAULT_SETTINGS);
-    setEditedTitle('');
-    setEditedDescription('');
-    setCrawledContent(null);
-    setShowCustomization(false);
   };
 
   // Feature #6: Start Over - Navigate back to input section
