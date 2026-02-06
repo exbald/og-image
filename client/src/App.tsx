@@ -1,44 +1,135 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { crawlUrl, generateImage } from './lib/api';
+import type { GenerateSettings } from './types';
+
+const DEFAULT_SETTINGS: GenerateSettings = {
+  template: 'minimal',
+  backgroundColor: '#ffffff',
+  textColor: '#1f2937',
+  accentColor: '#3b82f6',
+  font: 'Inter',
+};
 
 function App() {
   const [url, setUrl] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingStage, setLoadingStage] = useState<'crawling' | 'generating' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [touched, setTouched] = useState(false);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
 
+  // Feature #5: Ref for preview section to scroll to
+  const previewRef = useRef<HTMLDivElement>(null);
+
+  // Feature #5: Scroll to preview section when image is generated
+  useEffect(() => {
+    if (generatedImage && previewRef.current) {
+      previewRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [generatedImage]);
+
+  // Validate URL format
+  const validateUrl = (value: string): string | null => {
+    if (!value.trim()) {
+      return null; // Empty is OK until submission
+    }
+
+    try {
+      const urlObj = new URL(value);
+      // Must be http or https
+      if (!['http:', 'https:'].includes(urlObj.protocol)) {
+        return 'URL must use HTTP or HTTPS protocol';
+      }
+      return null;
+    } catch {
+      return 'Please enter a valid URL (e.g., https://example.com)';
+    }
+  };
+
+  const handleUrlChange = (value: string) => {
+    setUrl(value);
+    // Clear validation error when user starts typing
+    if (validationError) {
+      setValidationError(null);
+    }
+    // Clear submission error when user starts typing
+    if (error) {
+      setError(null);
+    }
+  };
+
+  const handleUrlBlur = () => {
+    setTouched(true);
+    // Validate URL format on blur (Feature #15)
+    const validationErr = validateUrl(url);
+    if (validationErr) {
+      setValidationError(validationErr);
+    }
+  };
+
   const handleGenerate = async () => {
-    if (!url) {
-      setError('Please enter a URL');
+    setTouched(true);
+
+    // Check for empty URL (Feature #19)
+    if (!url.trim()) {
+      setError('Please enter a URL to generate an OG image');
       return;
     }
 
-    // Validate URL
-    try {
-      new URL(url);
-    } catch {
-      setError('Please enter a valid URL (including http:// or https://)');
+    // Validate URL format (Feature #15)
+    const validationErr = validateUrl(url);
+    if (validationErr) {
+      setValidationError(validationErr);
       return;
     }
 
     setIsLoading(true);
     setError(null);
+    setValidationError(null);
+    setGeneratedImage(null);
 
     try {
-      // TODO: Implement actual API calls
-      // For now, just simulate loading
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      setGeneratedImage(null); // Will be replaced with actual image
+      // Step 1: Crawl the URL
+      setLoadingStage('crawling');
+      const crawlResult = await crawlUrl(url);
+
+      // Step 2: Generate the image
+      setLoadingStage('generating');
+      const generateResult = await generateImage(
+        {
+          title: crawlResult.title,
+          description: crawlResult.description,
+        },
+        DEFAULT_SETTINGS
+      );
+
+      setGeneratedImage(generateResult.image);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to generate image');
     } finally {
       setIsLoading(false);
+      setLoadingStage(null);
     }
   };
 
   const handleClear = () => {
     setUrl('');
     setError(null);
+    setValidationError(null);
+    setTouched(false);
     setGeneratedImage(null);
+  };
+
+  // Feature #6: Start Over - Navigate back to input section
+  const handleStartOver = () => {
+    setGeneratedImage(null);
+    setError(null);
+    // Scroll back to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Focus on URL input
+    const urlInput = document.querySelector('input[type="url"]') as HTMLInputElement;
+    urlInput?.focus();
   };
 
   return (
@@ -67,20 +158,28 @@ function App() {
 
           {/* URL Input */}
           <div className="flex gap-3">
-            <input
-              type="url"
-              value={url}
-              onChange={(e) => {
-                setUrl(e.target.value);
-                setError(null);
-              }}
-              placeholder="https://example.com"
-              className="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
-              disabled={isLoading}
-            />
+            <div className="flex-1">
+              <input
+                type="url"
+                value={url}
+                onChange={(e) => handleUrlChange(e.target.value)}
+                onBlur={handleUrlBlur}
+                placeholder="https://example.com"
+                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all ${
+                  validationError
+                    ? 'border-red-500 focus:border-red-500'
+                    : touched && url
+                    ? 'border-green-500 focus:border-green-500'
+                    : 'border-gray-300 focus:border-blue-500'
+                }`}
+                disabled={isLoading}
+                aria-invalid={validationError ? 'true' : 'false'}
+                aria-describedby={validationError ? 'url-error' : undefined}
+              />
+            </div>
             <button
               onClick={handleGenerate}
-              disabled={isLoading || !url}
+              disabled={isLoading || !url.trim()}
               className="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {isLoading ? 'Generating...' : 'Generate'}
@@ -96,18 +195,44 @@ function App() {
             )}
           </div>
 
-          {/* Error Message */}
-          {error && (
-            <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
-              {error}
+          {/* Validation Error (Feature #15) */}
+          {validationError && (
+            <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700" role="alert" id="url-error">
+              <div className="flex items-start">
+                <svg className="w-5 h-5 mr-2 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+                <span>{validationError}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Submission Error (Feature #19) */}
+          {error && !validationError && (
+            <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700" role="alert">
+              <div className="flex items-start">
+                <svg className="w-5 h-5 mr-2 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+                <span>{error}</span>
+              </div>
             </div>
           )}
         </div>
 
-        {/* Preview Section */}
+        {/* Preview Section - Feature #5: Ref for scrolling */}
         {generatedImage && (
-          <div className="mt-8 bg-white rounded-xl shadow-sm border border-gray-200 p-8">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Preview</h3>
+          <div ref={previewRef} className="mt-8 bg-white rounded-xl shadow-sm border border-gray-200 p-8 scroll-mt-4">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-900">Preview</h3>
+              {/* Feature #6: Start Over / New URL button */}
+              <button
+                onClick={handleStartOver}
+                className="px-4 py-2 text-sm font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors"
+              >
+                ← New URL
+              </button>
+            </div>
             <div className="aspect-[1200/630] bg-gray-100 rounded-lg overflow-hidden">
               <img
                 src={generatedImage}
@@ -115,7 +240,7 @@ function App() {
                 className="w-full h-full object-contain"
               />
             </div>
-            <div className="mt-4 flex justify-center">
+            <div className="mt-4 flex justify-center gap-3">
               <button className="px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors">
                 Download PNG
               </button>
@@ -128,7 +253,9 @@ function App() {
           <div className="mt-8 bg-white rounded-xl shadow-sm border border-gray-200 p-8">
             <div className="flex flex-col items-center justify-center py-12">
               <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
-              <p className="text-gray-600">Generating your OG image...</p>
+              <p className="text-gray-600">
+                {loadingStage === 'crawling' ? 'Crawling website...' : 'Generating your OG image...'}
+              </p>
             </div>
           </div>
         )}
